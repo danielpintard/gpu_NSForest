@@ -2,13 +2,12 @@
 import os
 import time
 import pandas as pd
-from nsforest.nsforesting import myrandomforest
 from nsforest.nsforesting import mydecisiontreeevaluation
 from nsforest.nsforesting import calculate_fraction
 
 def NSForest(adata, cluster_header, *, medians_header = "medians_", binary_scores_header = "binary_scores_", 
              cluster_list = [], gene_selection = "BinaryFirst_high",
-             n_trees = 1000, n_jobs = -1, beta = 0.5, n_top_genes = 15, n_binary_genes = 10, n_genes_eval = 6,
+             n_trees = 1000, use_gpu = False, n_jobs = -1, beta = 0.5, n_top_genes = 15, n_binary_genes = 10, n_genes_eval = 6,
              save = False, save_supplementary = False, output_folder = "", outputfilename_prefix = ""):
     """\
     Performs the main NS-Forest algorithm to find a list of NS-Forest markers for each `cluster_header`. 
@@ -154,11 +153,16 @@ def NSForest(adata, cluster_header, *, medians_header = "medians_", binary_score
         ##=== reset parameters for this iteration!!! (for taking care of special cases) ===##
         n_binary_genes_cl = n_binary_genes
         n_genes_eval_cl = n_genes_eval
-
-        top_rf_genes = myrandomforest.myRandomForest(adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies)    
-        if len(top_rf_genes) == 0: 
-            print("WARNING: 0 genes to feed into Random Forest. Skipping...")
-            continue
+        
+        if use_gpu:
+            # lazy import gpu compatibile
+            top_rf_genes = ""
+        else:
+            from nsforest.nsforesting import myrandomforest
+            top_rf_genes = myrandomforest.myRandomForest(adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies)    
+            if len(top_rf_genes) == 0: 
+                print("WARNING: 0 genes to feed into Random Forest. Skipping...")
+                continue
         ## filter out negative genes by thresholding median>0 ==> to prevent dividing by 0 in binary score calculation
         top_gene_medians = cluster_medians.loc[cl,top_rf_genes.index]
         top_rf_genes_positive = top_gene_medians[top_gene_medians>0]
