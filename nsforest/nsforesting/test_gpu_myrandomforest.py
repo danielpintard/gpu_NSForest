@@ -37,7 +37,10 @@ def myRandomForestGPU(adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binar
     
     # Extract Feature Importances (Gini Impurity / Information Gain)
     # This directly returns a CuPy array. We bring it back to CPU (.get()) to zip with gene names.
-    importances = clf.feature_importances_.get()
+    importances = clf.feature_importances_
+    
+    if hasattr(importances, 'get'):
+        importances = importances.get()
     
     top_rf_genes = pd.Series(
         importances,

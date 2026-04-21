@@ -3,3 +3,9 @@
 *.swp
 ~**
 *__pycache*
+*.out
+*.err
+slurm-*.out
+slurm-*.err
+testing_gpu.py
+testing_gpu.sh
