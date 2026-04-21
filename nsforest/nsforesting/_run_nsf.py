@@ -142,6 +142,16 @@ def NSForest(adata, cluster_header, *, medians_header = "medians_", binary_score
     df_supp = df_markers = df_results = pd.DataFrame()
     start_time = time.time()
     
+    if use_gpu:
+        try:
+            from nsforest.nsforesting.test_gpu_myrandomforest import myRandomForestGPU as rf_func
+        except ImportError as e:
+            print(f"\tWARNING: GPU requested but cuML failed to load ({e}). Falling back to CPU...")
+            from nsforest.nsforesting.myrandomforest import myRandomForest as rf_func
+            use_gpu = False # reset flag to False
+    else:
+        from nsforest.nsforesting.myrandomforest import myRandomForest as rf_func
+
     for cl in cluster_list: 
         ct = list(cluster_list).index(cl) + 1
         print(f"{ct} out of {n_clusters}:\n\t{cl}")
@@ -154,24 +164,14 @@ def NSForest(adata, cluster_header, *, medians_header = "medians_", binary_score
         n_binary_genes_cl = n_binary_genes
         n_genes_eval_cl = n_genes_eval
         
-        if use_gpu:
-            try:
-                from nsforest.nsforesting import test_gpu_myrandomforest
-                top_rf_genes = test_gpu_myrandomforest.myRandomForestGPU(
+        top_rf_genes = rf_func(
                     adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies
-                    )
-            except ImportError as e:
-                print(f"\tWARNING: GPU requested but cuML failed to load ({e}). Falling back to CPU...")
-                top_rf_genes = myrandomforest.myRandomForest(
-                        adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies
-                    )
-
-        else:
-            from nsforest.nsforesting import myrandomforest
-            top_rf_genes = myrandomforest.myRandomForest(adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies)    
-            if len(top_rf_genes) == 0: 
-                print("WARNING: 0 genes to feed into Random Forest. Skipping...")
-                continue
+                )
+        
+        if len(top_rf_genes) == 0: 
+            print("WARNING: 0 genes to feed into Random Forest. Skipping...")
+            continue
+    
         ## filter out negative genes by thresholding median>0 ==> to prevent dividing by 0 in binary score calculation
         top_gene_medians = cluster_medians.loc[cl,top_rf_genes.index]
         top_rf_genes_positive = top_gene_medians[top_gene_medians>0]
