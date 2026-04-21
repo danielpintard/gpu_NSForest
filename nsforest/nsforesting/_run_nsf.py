@@ -155,8 +155,17 @@ def NSForest(adata, cluster_header, *, medians_header = "medians_", binary_score
         n_genes_eval_cl = n_genes_eval
         
         if use_gpu:
-            # lazy import gpu compatibile
-            top_rf_genes = ""
+            try:
+                from nsforest.nsforesting import test_gpu_myrandomforest
+                top_rf_genes = test_gpu_myrandomforest.myRandomForestGPU(
+                    adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies
+                    )
+            except ImportError as e:
+                print(f"\tWARNING: GPU requested but cuML failed to load ({e}). Falling back to CPU...")
+                top_rf_genes = myrandomforest.myRandomForest(
+                        adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies
+                    )
+
         else:
             from nsforest.nsforesting import myrandomforest
             top_rf_genes = myrandomforest.myRandomForest(adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies)    
