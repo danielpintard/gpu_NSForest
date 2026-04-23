@@ -9,3 +9,5 @@ slurm-*.out
 slurm-*.err
 testing_gpu.py
 testing_gpu.sh
+cpu_results.csv
+gpu_results.csv
