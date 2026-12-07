@@ -2,6 +2,7 @@
 import os
 import time
 import pandas as pd
+from nsforest.nsforesting import myrandomforest
 from nsforest.nsforesting import mydecisiontreeevaluation
 from nsforest.nsforesting import calculate_fraction
 
@@ -141,16 +142,6 @@ def NSForest(adata, cluster_header, *, medians_header = "medians_", binary_score
     print (f"\nNumber of clusters to evaluate: {n_clusters}")
     df_supp = df_markers = df_results = pd.DataFrame()
     start_time = time.time()
-    
-    if use_gpu:
-        try:
-            from nsforest.nsforesting.test_gpu_myrandomforest import myRandomForestGPU as rf_func
-        except ImportError as e:
-            print(f"\tWARNING: GPU requested but cuML failed to load ({e}). Falling back to CPU...")
-            from nsforest.nsforesting.myrandomforest import myRandomForest as rf_func
-            use_gpu = False # reset flag to False
-    else:
-        from nsforest.nsforesting.myrandomforest import myRandomForest as rf_func
 
     for cl in cluster_list: 
         ct = list(cluster_list).index(cl) + 1
@@ -164,9 +155,7 @@ def NSForest(adata, cluster_header, *, medians_header = "medians_", binary_score
         n_binary_genes_cl = n_binary_genes
         n_genes_eval_cl = n_genes_eval
         
-        top_rf_genes = rf_func(
-                    adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies
-                )
+        top_rf_genes = myrandomforest.myRandomForest(adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies, use_gpu = use_gpu)
         
         if len(top_rf_genes) == 0: 
             print("WARNING: 0 genes to feed into Random Forest. Skipping...")
