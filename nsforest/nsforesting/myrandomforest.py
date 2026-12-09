@@ -1,8 +1,6 @@
 import pandas as pd
 import scanpy as sc
-import cupy as cp
 from sklearn.ensemble import RandomForestClassifier as cpu_RFC
-from cuml.ensemble import RandomForestClassifier as gpu_RFC
 
 def myRandomForest(adata, df_dummies, cl, n_trees, n_top_genes, binary_dummies, n_jobs = None, use_gpu = False):
     """\
@@ -42,12 +40,20 @@ def myRandomForest(adata, df_dummies, cl, n_trees, n_top_genes, binary_dummies, 
 
     if x_train.shape[1] == 0: return pd.Series()
 
-    if use_gpu == True and n_jobs == None:
+    if use_gpu:
+        try:
+            import cupy as cp
+            from cuml.ensemble import RandomForestClassifier as gpu_RFC
+        except ModuleNotFoundError as e:
+            raise ModuleNotFoundError(
+                "cupy and cuml are required for GPU acceleration. Install these packages and their dependencies"
+                )from e
+        
         # push data to the GPU
         x_gpu = cp.array(x_train.values, dtype=cp.float32)
         y_gpu = cp.array(y_train.values, dtype=cp.int32)
-        # using cuML API - notice it's interface is nearly identical to scikit-learn's API
-        rf_clf = gpu_RFC(n_estimators=n_trees, n_jobs=-1, n_bins = 128, random_state=123456)
+        # using cuML API - notice it's interface is nearly identical to scikit-learn's API, minus n_bins param
+        rf_clf = gpu_RFC(n_estimators=n_trees, n_bins = 128, random_state=123456)
         rf_clf.fit(x_gpu, y_gpu)
         top_rf_genes = pd.Series(rf_clf.feature_importances_, index=x_train.columns).sort_values(ascending=False)[:n_top_genes]
     else: 

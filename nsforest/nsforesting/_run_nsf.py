@@ -155,7 +155,7 @@ def NSForest(adata, cluster_header, *, medians_header = "medians_", binary_score
         n_binary_genes_cl = n_binary_genes
         n_genes_eval_cl = n_genes_eval
         
-        top_rf_genes = myrandomforest.myRandomForest(adata, df_dummies, cl, n_trees, n_jobs, n_top_genes, binary_dummies, use_gpu = use_gpu)
+        top_rf_genes = myrandomforest.myRandomForest(adata, df_dummies, cl, n_trees=n_trees, n_top_genes=n_top_genes, binary_dummies=binary_dummies, n_jobs=n_jobs, use_gpu = use_gpu)
         
         if len(top_rf_genes) == 0: 
             print("WARNING: 0 genes to feed into Random Forest. Skipping...")
